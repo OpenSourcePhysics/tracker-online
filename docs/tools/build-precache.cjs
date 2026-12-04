@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const exclude = new Set(['.DS_Store', 'precache-manifest.js', 'service-worker.js', 'sw.js', 'README.md', 'VALIDATION.md', 'package.json', 'TrackerPWA.zip']);
 function list(dir) {
   return fs.readdirSync(path.join(root, dir), {withFileTypes: true}).flatMap(entry => {
-    if ((!dir && /^tracker[-_]?pwa.*\.zip$/i.test(entry.name)) || entry.name.startsWith('.') || exclude.has(entry.name) || ['tools', 'tests', 'node_modules'].includes(entry.name)) return [];
+    if ((!dir && /^tracker[-_]?pwa.*\.zip$/i.test(entry.name)) || entry.name.startsWith('.') || exclude.has(entry.name) || ['help', 'help_images'].includes(entry.name) || /_help\.html$/i.test(entry.name) || ['tools', 'tests', 'node_modules'].includes(entry.name)) return [];
     const name = path.posix.join(dir, entry.name);
     return entry.isDirectory() ? list(name) : [name];
   });

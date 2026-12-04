@@ -78,3 +78,7 @@ For an existing installed app, upload the complete updated distribution, includi
 ## Marker context menus on touch screens
 
 Hold a marker to open its context menu. Lifting the finger leaves the menu open; the next touch/click in the video dismisses it. The SwingJS touch bridge retains ownership through long holds and browser cancellation, consumes duplicate release listeners once, and suppresses the compatibility click from the original release. Preserve these changes in `swingjs/swingjs2.js` when syncing the website runtime. `npm test` includes the touch-context regression checks.
+
+## PWA resource exclusions
+
+Do not sync bundled help pages, `help_images`, or loose resources already present at the same path inside `tracker-assets.zip` into this PWA. Merge changed loose resources into the archive and verify their contents before removing the loose copies. Retain required app icons and runtime files not supplied by the archive. Remove help HTML entries from incoming asset archives when syncing them. The offline manifest excludes loose help resources.
