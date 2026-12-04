@@ -12580,7 +12580,13 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 			clearTimeout(state.timer);
 			state.timer = null;
 		}
-		// Retain ownership until the release or next press, including long holds.
+		// A browser can issue pointercancel for a long hold before it allows the
+		// timer callback to run. Do not leave that cancelled gesture attached to
+		// the canvas after the context action has been delivered.
+		state.cleanupTimer = setTimeout(function() {
+			if (who._touchContext === state)
+				clearTouchContext(who);
+		}, 1000);
 
 		// Finish the ordinary touch press first. This prevents the selected marker
 		// from being left in a pressed/dragging state before its popup is opened.
@@ -12633,7 +12639,6 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 		// Mobile Safari may omit the release after a context hold. Never let that
 		// completed gesture swallow the next real press on the same canvas/control.
 		if (state && state.triggered && isNewPress) {
-			J2S._lastTouchContextMenu = null;
 			clearTouchContext(who);
 			state = null;
 		}
@@ -12701,10 +12706,10 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 			clearTouchContext(who);
 			return false;
 		}
-		// Keep the completed gesture for cancellation/delayed-release duplicates.
-		// A new press clears it in prepareTouchContext.
-		ev._j2sContextRelease = oe._j2sContextRelease = true;
-		J2S._lastTouchContextMenu = { time: Date.now(), target: getTapControl(state.target) };
+		var fingersRemain = (oe.touches && oe.touches.length) ||
+			Object.keys(state.pointerIDs).length;
+		if (!fingersRemain)
+			clearTouchContext(who);
 		who.isDown = false;
 		who.isDragging = false;
 		J2S.setMouseOwner(null);
@@ -12907,13 +12912,6 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 	}
 	
 	var mouseUp = function(who, ev) {
-		var lastContext = J2S._lastTouchContextMenu;
-		if (ev._j2sContextRelease || (ev.originalEvent && ev.originalEvent._j2sContextRelease) ||
-			(lastContext && Date.now() - lastContext.time < 750 &&
-			(ev.type == "touchend" || ev.type == "mouseup"))) {
-			stopTouchEvent(ev);
-			return true;
-		}
 		if (J2S._dmouseOwner && J2S._dmouseOwner.isDragging) {
 		    // resizing mouse released over applet
 			if (J2S._dmouseDrag) {
