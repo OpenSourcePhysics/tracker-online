@@ -2,14 +2,15 @@
 <html>
 
 <head>
+	<meta charset="utf-8" />
     <!-- Set this to the GA4 web stream measurement ID (G-...). -->
-    <meta name="tracker-ga4-id" content="G-X0BJ9JK56H">
+    <meta name="tracker-ga4-id" content="G-9NJ5H5VR9T">
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){window.dataLayer.push(arguments);}
       (function () {
         'use strict';
-        const measurementId = document.querySelector('meta[name="tracker-ga4-id"]').content.trim();
+        const measurementId = document.querySelector('meta[name="tracker-ga4-id"]')?.content.trim() || '';
         if (!/^G-[A-Z0-9]+$/.test(measurementId)) {
           console.warn('[Tracker Analytics] Configure tracker-ga4-id with your GA4 measurement ID.');
           return;
@@ -43,7 +44,11 @@
         gtag('js', new Date());
         gtag('config', measurementId, {send_page_view: false});
         window.addEventListener('appinstalled', () => track('pwa_install'));
-        document.addEventListener('DOMContentLoaded', () => track('page_view'), {once: true});
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', () => track('page_view'), {once: true});
+        } else {
+          track('page_view');
+        }
         const script = document.createElement('script');
         script.async = true;
         script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
@@ -51,7 +56,6 @@
       })();
     </script>
 	<title>Tracker Online</title>
-	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link href="./css/tracker_home.css" rel="stylesheet" type="text/css">
 
