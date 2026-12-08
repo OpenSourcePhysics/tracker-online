@@ -10,7 +10,7 @@
     "serve": "python3 -m http.server 8080",
     "build": "node tools/build-precache.cjs",
     "check": "node tools/check-pwa.cjs",
-    "test": "node tests/service-worker.test.cjs && node tests/bootstrap.test.cjs && node tests/touch-context.test.cjs"
+    "test": "node tests/service-worker.test.cjs && node tests/bootstrap.test.cjs && node tests/touch-context.test.cjs && node tests/network-status.test.cjs"
   },
   "keywords": [
     "tracker",

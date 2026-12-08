@@ -22,9 +22,13 @@ const mediaInfoWithLocator = 'MediaInfo.mediaInfoFactory({format:"JSON",locateFi
 const htmlPaneRebuild = /if\(this\.isHtmlKit\)\{this\.mytext=[\w$]+;this\.isHTML=!0;(?!this\.currentHTML=null;)/g;
 // Ignore document updates delivered after SwingJS detaches the text UI.
 const detachedTextUpdate = /("(?:insertUpdate|removeUpdate|changedUpdate)\$javax_swing_event_DocumentEvent",\s*function\(\w*\)\{)this\.working\|\|/g;
+// Network changes must never open blocking native dialogs in installed iOS apps.
+// Preserve this correction when a freshly compiled Tracker core is synced.
+const connectionAlert = /alert\("Internet (?:Disconnected\.|reconnected\.)"\)/g;
 const correctedCore = trackerCore.split(mediaInfoOptions).join(mediaInfoWithLocator)
   .replace(htmlPaneRebuild, match => match + 'this.currentHTML=null;')
-  .replace(detachedTextUpdate, '$1this.working||!this.ui||!this.ui.c||');
+  .replace(detachedTextUpdate, '$1this.working||!this.ui||!this.ui.c||')
+  .replace(connectionAlert, message => message.replace('alert(', 'console.info('));
 if (correctedCore !== trackerCore) fs.writeFileSync(trackerCorePath, correctedCore);
 
 const files = list('').sort();
