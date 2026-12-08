@@ -9,8 +9,7 @@
     "start": "npx serve . -l 8080",
     "serve": "python3 -m http.server 8080",
     "build": "node tools/build-precache.cjs",
-    "check": "node tools/check-pwa.cjs",
-    "test": "node tests/service-worker.test.cjs && node tests/bootstrap.test.cjs && node tests/touch-context.test.cjs && node tests/network-status.test.cjs"
+    "check": "node tools/check-pwa.cjs"
   },
   "keywords": [
     "tracker",

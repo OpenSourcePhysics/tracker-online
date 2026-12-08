@@ -21,14 +21,32 @@ const mediaInfoWithLocator = 'MediaInfo.mediaInfoFactory({format:"JSON",locateFi
 // before the renderer checks it, so it populates the new body on first open.
 const htmlPaneRebuild = /if\(this\.isHtmlKit\)\{this\.mytext=[\w$]+;this\.isHTML=!0;(?!this\.currentHTML=null;)/g;
 // Ignore document updates delivered after SwingJS detaches the text UI.
-const detachedTextUpdate = /("(?:insertUpdate|removeUpdate|changedUpdate)\$javax_swing_event_DocumentEvent",\s*function\(\w*\)\{)this\.working\|\|/g;
+const detachedTextUpdate = /("(?:insertUpdate|removeUpdate|changedUpdate)\$javax_swing_event_DocumentEvent",\s*function\(\w*\)\{)this\.working\|\|(?!\!this\.ui\|\|)/g;
 // Network changes must never open blocking native dialogs in installed iOS apps.
 // Preserve this correction when a freshly compiled Tracker core is synced.
 const connectionAlert = /alert\("Internet (?:Disconnected\.|reconnected\.)"\)/g;
-const correctedCore = trackerCore.split(mediaInfoOptions).join(mediaInfoWithLocator)
+let correctedCore = trackerCore.split(mediaInfoOptions).join(mediaInfoWithLocator)
   .replace(htmlPaneRebuild, match => match + 'this.currentHTML=null;')
   .replace(detachedTextUpdate, '$1this.working||!this.ui||!this.ui.c||')
   .replace(connectionAlert, message => message.replace('alert(', 'console.info('));
+// Match TrackerIO.finalizeVideoLoading after a core sync. Only new bare-video
+// tabs need a deferred layout; imported videos and saved project layouts retain theirs.
+const finalizeVideo = /("finalizeVideoLoading\$org_opensourcephysics_media_core_Video",function\((\w+)\)\{)([\s\S]*?this\.checkDone\$Z\(!1\))(?=},\w+\);)/;
+correctedCore = correctedCore.replace(finalizeVideo, (match, header, video, body) => {
+  if (body.includes('/* startup-video-layout */')) return match;
+  // Current Java builds include the deferred layout and nested-pane validation.
+  if (body.includes('.arrangeViews$org_opensourcephysics_cabrillo_tracker_TrackerPanel$Z$Z') &&
+      body.includes('.getSplitPanes$org_opensourcephysics_cabrillo_tracker_TrackerPanel') &&
+      body.includes('.invalidate$') && body.includes('.validate$')) return match;
+  const selected = body.match(/this\.frame\.setSelectedTab\$org_opensourcephysics_cabrillo_tracker_TrackerPanel\((\w+)\)\);/);
+  const runtime = body.match(/(\w+)\(26\)\.warnVariableDuration/);
+  if (!selected || !runtime) throw new Error('Unrecognized Tracker video loader; update startup layout patch');
+  const panel = selected[1], imports = runtime[1];
+  const fix = '/* startup-video-layout */if('+imports+'(23).isJS&&null==this.existingPanelID&&this.frame){let videoFrame=this.frame,videoPanel='+panel+',loadedVideo='+video+';setTimeout(function(){if(videoFrame.getTab$Integer(videoPanel.getID$())<0||videoPanel.getVideo$()!==loadedVideo)return;videoFrame.validate$();videoFrame.arrangeViews$org_opensourcephysics_cabrillo_tracker_TrackerPanel$Z$Z(videoPanel,true,false);videoFrame.validate$();if('+imports+'(23).isSmallScreen$java_awt_Container(videoFrame))videoFrame.maximizeView$org_opensourcephysics_cabrillo_tracker_TrackerPanel$I(videoPanel,4);for(let pane of videoFrame.getSplitPanes$org_opensourcephysics_cabrillo_tracker_TrackerPanel(videoPanel)){pane.invalidate$();pane.validate$();}videoFrame.repaint$();},0);}';
+  return header + body.replace(selected[0], selected[0] + fix);
+});
+// Reparenting views invalidates their bounds before proportional divider placement.
+correctedCore = correctedCore.replace(/("arrangeViews\$org_opensourcephysics_cabrillo_tracker_TrackerPanel\$Z\$Z",[\s\S]*?\.setToolbarVisible\$Z\(!0\);)(?:this\.validate\$\(\);)?/, '$1this.validate$();');
 if (correctedCore !== trackerCore) fs.writeFileSync(trackerCorePath, correctedCore);
 
 const files = list('').sort();
