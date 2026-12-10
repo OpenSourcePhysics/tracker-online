@@ -81,3 +81,19 @@ Synced from `/Users/wochristian/J2SProjects/GitHubOSP/tracker-online/docs`, HEAD
 Updated the compiled Tracker core and both shared MANIFEST.MF files. Preserved PWA wrappers and browser/installed launch narratives, icons and manifest identity, offline startup improvements, supplemental assets, touch-bridge corrections, and metadata-reader fixes. The new core contains the Java marker-popup guard confirmed on Tracker Online. Reapplied only the two required PWA MediaInfo locator arguments to the incoming core; restoring those arguments to their upstream form reproduces the source core exactly. The upstream metadata library's disabled locateFile hook remains corrected in the PWA. No source-only deletions were propagated to supplemental PWA resources.
 
 Validation passed: static PWA checks; service-worker, bootstrap, and touch-context regression tests; cold installed-mode startup and full worker installation; offline reopening; offline CarInLoop project loading (53 frames/four tracks); remote BallToss project loading and marker-menu persistence after a 4.5-second hold, release, compatibility click, and idle interval; dismissal by the next video touch; desktop right-click and click-away behavior. Marker tests passed in macOS WebKit with iPad settings and Chrome native touch input. These are browser-profile tests, not new physical-device qualification. Regenerated the precache and rebuilt `Tracker-PWA.zip`. No live hosting deployment was changed.
+
+
+## Tracker runtime sync — December 10, 2026
+
+Synced changed shipped runtime files from tracker/site, including the compiled core and runtime MANIFEST.MF. Copied tracker-assets.zip unchanged (verified against source). Preserved PWA launch pages, offline startup, touch-context handling, MediaInfo locator, nonblocking connection alerts, and pane-layout fixes. Loose resource files remain unchanged; docs/tests remains absent.
+
+Precache build and static PWA checks passed. Repeated builds leave the core and manifest byte-identical. Verified archive integrity and equality, unchanged loose resource bytes, and retained compatibility fixes. No device/browser smoke test in this sync. Source core SHA-256: `a4272c8af541f2ff5a55569edfb64f76e8b1efa6e175e7ff77b728590b76f344`. No commits, pushes, or deployment.
+
+
+## Tracker runtime sync — December 10, 2026
+
+Synced changed shipped runtime files from tracker/site, including the compiled core and runtime MANIFEST.MF. Copied tracker-assets.zip unchanged (verified against source). Preserved PWA launch pages, offline startup, touch-context handling, MediaInfo locator, nonblocking connection alerts, and pane-layout fixes. Loose resource files remain unchanged; docs/tests remains absent.
+
+Precache build and static PWA checks passed. Repeated builds leave the core and manifest byte-identical. Verified archive integrity and equality, unchanged loose resource bytes, and retained compatibility fixes. No device/browser smoke test in this sync. Source core SHA-256: `d4eedf8823c27c122f580a12be55fc02a95b3db97a3755d1da8f469e6d35984e`. No commits, pushes, or deployment.
+
+This core includes the shared Java Library Browser tab-selection fix: tab headers are excluded from window dragging and custom collection titles explicitly select their tab. Verified both changes are present in the compiled bundle.
