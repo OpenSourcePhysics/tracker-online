@@ -4,9 +4,10 @@
 (function () {
   'use strict';
   const StartupError = Error;
-  const addExec = J2S._addExec;
+  const runtime = self.J2S;
+  const addExec = runtime && runtime._addExec;
   const pending = [];
-  J2S._addExec = function (job) { pending.push(job); };
+  if (runtime) runtime._addExec = function (job) { pending.push(job); };
   const base = new URL('./', document.currentScript.src);
   const buffers = new Map();
   let statusText = 'Preparing Tracker…';
@@ -42,10 +43,12 @@
   }
   // Do not hold sample archives/videos or WASM in the page's memory or make
   // startup wait for them. The worker still installs these for offline use.
-  const files = self.TRACKER_PRECACHE.filter(file => file.startsWith('./swingjs/') &&
+  const files = (self.TRACKER_PRECACHE || []).filter(file => file.startsWith('./swingjs/') &&
     !file.includes('/resources/help') && !file.includes('/examples/') &&
     !file.endsWith('.wasm') && file !== './swingjs/swingjs2.js');
   async function prepare() {
+    if (!runtime || !addExec || !self.TrackerAssets || !self.TRACKER_ASSET_INFO || !files.length)
+      throw new StartupError('Required startup scripts are unavailable.');
     let cache;
     try {
       if ('caches' in self) {
@@ -59,10 +62,21 @@
       if (cache) {
         try {
           const cached = await timeout(cache.match(url.href), 2000, 'Offline read did not respond');
-          if (cached && cached.ok) return cached;
+          if (cached) {
+            try { return await TrackerAssets.read(cached, url, base); }
+            catch (error) {
+              console.warn('[PWA] Discarding invalid startup asset:', url.pathname, error);
+              await cache.delete(url.href);
+            }
+          }
         } catch (error) { console.warn('[PWA] Startup cache:', error); }
       }
-      return fetch(url, {cache:'no-cache', signal:controller.signal});
+      const {response, loaded} = await TrackerAssets.download(url, base, controller.signal);
+      if (cache) {
+        try { await timeout(cache.put(url.href, response), 2000, 'Offline write did not respond'); }
+        catch (error) { console.warn('[PWA] Startup cache:', error); }
+      }
+      return loaded;
     }
     let next = 0, completed = 0;
     const controller = new AbortController();
@@ -71,11 +85,8 @@
       await Promise.all(Array.from({length:3}, async () => {
         while (next < files.length && !controller.signal.aborted) {
           const url = new URL(files[next++],base);
-          const loaded = await timeout((async () => {
-            const response = await resource(url);
-            if (!response.ok) throw new StartupError('Runtime resource unavailable: ' + url.pathname + ' (' + response.status + ')');
-            return {bytes:await response.arrayBuffer(),type:response.headers.get('content-type') || 'application/octet-stream'};
-          })(), 30000, 'Startup download timed out: ' + url.pathname, () => controller.abort());
+          const loaded = await timeout(resource(url), 30000,
+            'Startup download timed out: ' + url.pathname, () => controller.abort());
           if (controller.signal.aborted) return;
           buffers.set(canonical(url), loaded);
           status('Preparing Tracker (' + (++completed) + '/' + files.length + ')…');
@@ -107,23 +118,30 @@
     for (const applet of new Set(pending.map(job => job[0]))) applet._setupJS();
     pending.length = 0;
   }
-  self.trackerPWAReady = prepare().catch(error => {
+  function showFailure(error) {
     console.error('[PWA] Startup:',error);
     const show = () => {
-      status('Tracker could not finish loading. Check your connection, then retry.');
+      status('Tracker could not finish loading. Reconnect and retry to repair its offline files.');
       const target = document.getElementById('tracker-online-splash') || document.getElementById('tracker-loading-splash') || document.body;
-      if (!statusNode) {
-        const message = document.createElement('p');
-        message.textContent = 'Tracker could not finish loading. Check your connection, then retry.';
-        target.append(message);
-      }
+      if (document.getElementById('tracker-startup-retry')) return;
       const retry = document.createElement('button');
+      retry.id = 'tracker-startup-retry';
       retry.textContent = 'Retry loading';
       retry.style.pointerEvents = 'auto';
       retry.onclick = () => location.reload();
       target.append(retry);
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded',show,{once:true});
+  }
+  // Java startup runs after prepare resolves. Surface its failures while the
+  // splash is still present instead of leaving an endless "Starting Tracker".
+  window.addEventListener('error', event => {
+    if (statusText !== 'Starting Tracker…') return;
+    if (document.getElementById('tracker-online-splash') || document.getElementById('tracker-loading-splash'))
+      showFailure(event.error || new StartupError(event.message));
+  });
+  self.trackerPWAReady = prepare().catch(error => {
+    showFailure(error);
     throw error;
   });
 })();

@@ -1,7 +1,6 @@
-/* Refresh installations that cached the core before the MediaInfo fix was published. */
-// Cache refresh requested 2026-11-07T22:43:02.015444+00:00
+/* Cache only verified assets belonging to this build; repair invalid cached responses. */
 /* Generated asset list/version: node tools/build-precache.cjs */
-importScripts('./precache-manifest.js');
+importScripts('./precache-manifest.js', './pwa-asset-loader.js');
 const CACHE_PREFIX = 'tracker-pwa-' + encodeURIComponent(self.registration.scope) + '-';
 const CACHE_NAME = CACHE_PREFIX + self.TRACKER_BUILD;
 const scopeURL = new URL(self.registration.scope);
@@ -16,8 +15,7 @@ self.addEventListener('install', event => {
     await Promise.all(Array.from({length: 6}, async () => {
       while (next < assetURLs.length) {
         const url = assetURLs[next++];
-        const response = await fetch(url, {cache: 'reload'});
-        if (!response.ok) throw new Error('Precache failed: ' + response.status + ' ' + url);
+        const {response} = await TrackerAssets.download(url, scopeURL);
         await cache.put(url, response);
       }
     }));
@@ -63,9 +61,23 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(CACHE_NAME);
     let cached = await cache.match(request);
     const canonical = new URL(url); canonical.search = ''; canonical.hash = ''; canonical.pathname = canonical.pathname.replace(/\/{2,}/g, '/');
+    if (request.mode === 'navigate' && canonical.pathname === scopeURL.pathname) canonical.pathname += 'index.html';
     if (!cached && assets.has(canonical.href)) cached = await cache.match(canonical.href);
     if (!cached && request.mode === 'navigate' && url.pathname === scopeURL.pathname) cached = await cache.match(new URL('index.html', scopeURL).href);
+    if (cached && assets.has(canonical.href)) {
+      try { await TrackerAssets.read(cached.clone(), canonical, scopeURL); }
+      catch (error) {
+        await cache.delete(request);
+        await cache.delete(canonical.href);
+        cached = null;
+      }
+    }
     if (cached) return rangeResponse(request, cached);
+    if (assets.has(canonical.href)) {
+      const {response} = await TrackerAssets.download(canonical, scopeURL);
+      await cache.put(canonical.href, response.clone());
+      return rangeResponse(request, response);
+    }
     try {
       const response = await fetch(request);
       if (response.ok && response.status === 200 && !request.headers.has('range')) {

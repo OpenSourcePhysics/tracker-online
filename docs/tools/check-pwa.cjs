@@ -23,6 +23,7 @@ assert.equal(apple.readUInt32BE(16),180);assert.equal(apple.readUInt32BE(20),180
 for (const file of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
   const html = read(file).replace(/<!--[\s\S]*?-->/g, '');
   assert(html.includes('pwa-bootstrap.js'), file + ' lacks offline startup bridge');
+  assert(html.includes('pwa-asset-loader.js') && html.indexOf('pwa-asset-loader.js') < html.indexOf('pwa-bootstrap.js'), file + ' lacks asset validation before startup');
   assert(html.includes('rel="manifest"'), file + ' lacks manifest');
   assert(html.includes('apple-mobile-web-app-capable'), file + ' lacks Apple metadata');
   for (const tag of html.matchAll(/<(?:script|link|img)\b[^>]*>/gi)) {
@@ -32,9 +33,20 @@ for (const file of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
   }
   for (const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(script[1], {filename:file});
 }
-for (const file of ['pwa.js','pwa-bootstrap.js','service-worker.js','sw.js','precache-manifest.js']) new vm.Script(read(file), {filename:file});
+for (const file of ['pwa.js','pwa-asset-loader.js','pwa-bootstrap.js','service-worker.js','sw.js','precache-manifest.js']) new vm.Script(read(file), {filename:file});
 const context = {self:{}};vm.runInNewContext(read('precache-manifest.js'), context);
 assert(context.self.TRACKER_BUILD);
+const crypto = require('crypto');
+assert(context.self.TRACKER_ASSET_INFO, 'Missing asset integrity metadata');
+for (const file of context.self.TRACKER_PRECACHE) {
+  if (file === './precache-manifest.js') continue;
+  const expected = context.self.TRACKER_ASSET_INFO[file];
+  const bytes = fs.readFileSync(path.join(root, file));
+  assert(expected, 'Missing asset metadata: ' + file);
+  assert.equal(bytes.length, expected.size, 'Asset size mismatch: ' + file);
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected.sha256, 'Asset digest mismatch: ' + file);
+}
+
 assert(!context.self.TRACKER_PRECACHE.some(file => /^\.\/tracker[-_]?pwa[^/]*\.zip$/i.test(file)), 'Distribution archive must not be precached');
 for (const file of context.self.TRACKER_PRECACHE) assert(fs.existsSync(path.join(root,file)), 'Missing precache file: ' + file);
 for (const file of ['swingjs/swingjs2.js','swingjs/j2s/core/core_tracker.z.js','swingjs/j2s/core/package.js','swingjs/j2s/core/ES6/MediaInfoModule.wasm']) assert(context.self.TRACKER_PRECACHE.includes('./'+file),'Not precached: '+file);

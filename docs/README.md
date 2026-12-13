@@ -82,3 +82,10 @@ Hold a marker to open its context menu. Lifting the finger leaves the menu open;
 ## PWA resource exclusions
 
 Do not sync bundled help pages, `help_images`, or loose resources already present at the same path inside `tracker-assets.zip` into this PWA. Merge changed loose resources into the archive and verify their contents before removing the loose copies. Retain required app icons and runtime files not supplied by the archive. Remove help HTML entries from incoming asset archives when syncing them. The offline manifest excludes loose help resources.
+
+
+## Verified runtime downloads and cache recovery
+
+The generated precache manifest records byte sizes and SHA-256 hashes for shipped assets. Both the service worker and startup bridge validate asset responses, including cached copies. Downloads use the build ID in their URL; an invalid response triggers one fresh-URL retry. Invalid cached assets are discarded and replaced online. An invalid download fails installation or startup rather than becoming a working offline cache. Java startup errors while the splash is present display a retry control.
+
+After syncing runtime files, run `npm run build` and `npm run check`. Publish the complete matching distribution, including `pwa-asset-loader.js`, all six launch pages, `pwa-bootstrap.js`, `service-worker.js`, and `precache-manifest.js`. Existing installations retain the normal **Update and reload** consent flow; save any open work before accepting it. Offline recovery requires a valid cached copy or an internet connection to fetch a replacement.
