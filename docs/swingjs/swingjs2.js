@@ -10690,6 +10690,7 @@ return jQuery;
 // AI = Wolfgang Christian wochristian@davidson.edu using ChatGPT+AI
 // WC = Wolfgang Christian wochristian@davidson.edu
 
+// AI 2026.12.27 adds J2S.releaseMouse(node) for closure of JDialog
 // BH 2026.11.15 fixes missing jQuery event wrapper in setDraggable()
 // AI 2026.11.11 adds passive,capture to setDraggable for resizer
 // AI 2026.11.01 adds applet._isolateWindowGestures(DOMNodes[])
@@ -12404,6 +12405,13 @@ if (database == "_" && J2S._serverUrl.indexOf("//your.server.here/") >= 0) {
 	}
 
 	// ////////////////// mouse and key events //////////////////////
+
+	J2S.releaseMouse = function(node) {
+		// for JDialog closing
+		if (node.contains(J2S._mouseOwner) || node.contains(J2S._mouseTarget))
+			J2S.setMouseOwner(null);
+		releaseMouseDragOwner(node);
+	}
 
 	var doIgnore = function(ev,test) {
 		var ignore = (
@@ -14481,6 +14489,14 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 
 	}
 
+	var releaseMouseDragOwner = function(node) {
+		// called from J2S.releaseMouse(node)
+		if (J2S._dmouseOwner && node.contains(J2S._dmouseOwner)) {
+			J2S._dmouseOwner.isDragging = false;
+			J2S._dmouseOwner = J2S._dmouseDrag = J2S._dmouseUp = null;
+		}
+	}
+	
 	var frontWindowNode = null;
 	
 	J2S.getFrontComponent = function() {
@@ -14907,7 +14923,7 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 	J2S.isolateWindowGestures = J2S.Mobile.isolateWindowGestures;
 	
 	J2S.setSaveFileSafelyFunction = J2S.Mobile.setSaveFileSafelyFunction;
-
+	
 })(self.J2S, self.jQuery, window, document);
 // j2sClazz.js 
 // NOTE: updates to this file should be copied to j2sjmol.js
