@@ -10690,6 +10690,7 @@ return jQuery;
 // AI = Wolfgang Christian wochristian@davidson.edu using ChatGPT+AI
 // WC = Wolfgang Christian wochristian@davidson.edu
 
+// AI 2026.12.29 tweaks J2S._lastTouchContextMenu handling
 // AI 2026.12.27 adds J2S.releaseMouse(node) for closure of JDialog
 // BH 2026.11.15 fixes missing jQuery event wrapper in setDraggable()
 // AI 2026.11.11 adds passive,capture to setDraggable for resizer
@@ -12588,8 +12589,6 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 			clearTimeout(state.timer);
 			state.timer = null;
 		}
-		// Retain ownership until release or the next press, including long holds.
-
 		// Finish the ordinary touch press first. This prevents the selected marker
 		// from being left in a pressed/dragging state before its popup is opened.
 		var leftRelease = makeTouchContextMouseEvent(state, 0);
@@ -12641,7 +12640,7 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 		// Mobile Safari may omit the release after a context hold. Never let that
 		// completed gesture swallow the next real press on the same canvas/control.
 		if (state && state.triggered && isNewPress) {
-			J2S._lastTouchContextMenu = null;
+            J2S._lastTouchContextMenu = null;
 			clearTouchContext(who);
 			state = null;
 		}
@@ -12709,10 +12708,10 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 			clearTouchContext(who);
 			return false;
 		}
-		// Retain the completed gesture for cancellation and duplicate releases.
-		// The next press clears it in prepareTouchContext.
-		ev._j2sContextRelease = oe._j2sContextRelease = true;
-		J2S._lastTouchContextMenu = { time: Date.now(), target: getTapControl(state.target) };
+        // Retain the completed gesture for cancellation and duplicate releases.
+        // The next press clears it in prepareTouchContext.
+        ev._j2sContextRelease = oe._j2sContextRelease = true;
+        J2S._lastTouchContextMenu = { time: Date.now(), target: getTapControl(state.target) };
 		who.isDown = false;
 		who.isDragging = false;
 		J2S.setMouseOwner(null);
@@ -12915,13 +12914,13 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 	}
 	
 	var mouseUp = function(who, ev) {
-		var lastContext = J2S._lastTouchContextMenu;
-		if (ev._j2sContextRelease || (ev.originalEvent && ev.originalEvent._j2sContextRelease) ||
-			(lastContext && Date.now() - lastContext.time < 750 &&
-			(ev.type == "touchend" || ev.type == "mouseup"))) {
-			stopTouchEvent(ev);
-			return true;
-		}
+        var lastContext = J2S._lastTouchContextMenu;
+        if (ev._j2sContextRelease || (ev.originalEvent && ev.originalEvent._j2sContextRelease) ||
+            (lastContext && Date.now() - lastContext.time < 750 &&
+            (ev.type == "touchend" || ev.type == "mouseup"))) {
+            stopTouchEvent(ev);
+            return true;
+        }
 		if (J2S._dmouseOwner && J2S._dmouseOwner.isDragging) {
 		    // resizing mouse released over applet
 			if (J2S._dmouseDrag) {
@@ -14934,6 +14933,7 @@ if (ev.keyCode == 9 && ev.target["data-focuscomponent"]) {
 
 // Google closure compiler cannot handle Clazz.new or Clazz.super
 
+// BH 2026.12.29 Adds more numerical Java 8 methods Double/Float.isFinite(), Double.isFinite(double), Float.isFinite(float)
 // WC 2026.09.10 AI fixing	return Long.$sub(a,Long.$mul(Long.$div(a,n),n));
 // BH 2026.06.16 fixing x.replace(y,"...$...") not working properly
 // BH 2025.10.16 minimizing missing package.js message
@@ -18768,6 +18768,8 @@ Math.floorDiv || (Math.floorDiv = function(x,y) {
 
 Math.floorMod || (Math.floorMod = function(x,y) { return x - Math.floorDiv(x, y) * y; })
 
+// note that the above methods work for integers with no added $I
+
 // 
 Math.log10||(Math.log10=function(a){return Math.log(a)/Math.E});
 
@@ -20684,8 +20686,15 @@ return num == num && !Number.isFinite(num);
 m$(Float,"isInfinite$",
 function(){
 	var v = this.valueOf();
-return v == v && !Number.isFinite(this.valueOf());
+return v == v && !Number.isFinite(v);
 });
+
+m$(Float,"isFinite$",
+function(){
+return Number.isFinite(this.valueOf());
+});
+
+
 
 m$(Float,"equals$O",
 function(s){
@@ -20747,8 +20756,11 @@ Double.isNaN$D = Double.prototype.isNaN$D = Float.isNaN$F;
 
 Float.prototype.hashCode$ = function() {this._hashcode || (this._hashcode = new String("F\u79d8" + this.valueOf()).hashCode$())}
 Double.prototype.hashCode$ = function() {this._hashcode || (this._hashcode = new String("D\u79d8" + this.valueOf()).hashCode$())}
-Double.isInfinite$D = Double.prototype.isInfinite$D = Float.isInfinite$F;
+Double.isInfinite$D = Float.isInfinite$F = function(n) { return n==n && !Number.isFinite(n)};
+Double.isFinite$D = Float.isFinite$F = Number.isFinite;
 Double.prototype.isInfinite$ = Float.prototype.isInfinite$;
+Double.prototype.isFinite$ = Float.prototype.isFinite$;
+
 
 m$(Double,"parseDouble$S",
 function(s){

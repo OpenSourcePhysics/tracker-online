@@ -62,4 +62,4 @@ C$.htResource.put$O$O("swingjs/jquery/j2sSlider.js", ";(function($) {\n\t\nJ2S._
 
 Clazz.newMeth(C$);
 })();
-;Clazz.setTVer('5.0.1-v7');//Created 2026-12-27 20:23:00 Java2ScriptVisitor version 5.0.1-v7 net.sf.j2s.core.jar version 5.0.1-v7
+;Clazz.setTVer('5.0.1-v8');//Created 2026-12-31 15:38:27 Java2ScriptVisitor version 5.0.1-v8 net.sf.j2s.core.jar version 5.0.1-v8

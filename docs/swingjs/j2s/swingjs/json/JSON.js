@@ -299,4 +299,4 @@ Clazz.newMeth(C$);
 
 Clazz.newMeth(C$);
 })();
-;Clazz.setTVer('5.0.1-v7');//Created 2026-12-17 20:30:33 Java2ScriptVisitor version 5.0.1-v7 net.sf.j2s.core.jar version 5.0.1-v7
+;Clazz.setTVer('5.0.1-v8');//Created 2026-12-31 15:38:28 Java2ScriptVisitor version 5.0.1-v8 net.sf.j2s.core.jar version 5.0.1-v8
